@@ -1,0 +1,873 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>Учёт работы</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  :root{--bg:#101418;--panel:#171d23;--panel2:#1e262e;--line:#2b353f;--text:#f2f5f7;--muted:#9fb0bc;--accent:#14b8a6;--accent2:#2dd4bf;--blue:#4da3ff;--green:#35d07f;--amber:#f5b544;--red:#fb7185}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:560px;margin:0 auto;padding:14px 12px 110px}
+  header{display:flex;align-items:center;gap:8px;margin:4px 0 12px}
+  header h1{font-size:19px;margin:0;flex:1}
+  header h1 small{display:block;font-size:12px;color:var(--muted);font-weight:400;margin-top:2px}
+  button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 13px;cursor:pointer}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.45}
+  .primary{background:var(--accent);border-color:var(--accent);color:#04211d;font-weight:700}
+  .danger{color:var(--red)}
+  .tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;margin-bottom:4px;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{white-space:nowrap;border-radius:999px;padding:9px 15px;font-weight:600}
+  .tabs button.active{background:var(--accent);border-color:var(--accent);color:#04211d}
+  .monthbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .monthbar .title{flex:1;text-align:center;font-size:22px;font-weight:700;text-transform:capitalize}
+  .monthbar button{width:46px;height:44px;font-size:20px;padding:0}
+  .banner{background:#12312d;border:1px solid #1d5a52;border-radius:14px;padding:12px;margin-bottom:12px;font-size:14px;line-height:1.45}
+  .banner .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .week,.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .week div{text-align:center;color:var(--muted);font-size:12px;font-weight:700;padding:4px 0;text-transform:uppercase}
+  .week div:nth-child(6),.week div:nth-child(7){color:var(--amber)}
+  .day{position:relative;min-height:78px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:5px 6px;text-align:left;overflow:hidden}
+  .day.other{opacity:.32}
+  .day.weekend{background:#1a2027}
+  .day.today{outline:2px solid var(--accent2);outline-offset:-2px}
+  .day .num{position:absolute;top:4px;right:7px;font-size:13px;color:var(--muted)}
+  .day .hours{margin-top:16px;text-align:center;font-size:23px;font-weight:700;color:var(--blue);line-height:1}
+  .day .hours small{font-size:11px;color:var(--muted);font-weight:400}
+  .day .amount{position:absolute;left:6px;bottom:5px;font-size:12px;font-weight:700;color:var(--green);white-space:nowrap;line-height:1.25}
+  .day .marks{position:absolute;right:6px;bottom:4px;font-size:13px;color:var(--amber);letter-spacing:1px}
+  .day .type{margin-top:20px;text-align:center;font-size:11px;color:var(--amber);line-height:1.2}
+  .summary{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:14px}
+  .summary h3{margin:0 0 6px;font-size:15px}
+  .summary .line{display:flex;justify-content:space-between;gap:16px;padding:6px 0;font-size:16px}
+  .summary .line b{font-variant-numeric:tabular-nums;text-align:right}
+  .summary .line.total{border-top:1px solid var(--line);margin-top:6px;padding-top:12px;font-size:18px}
+  .summary .sub{color:var(--muted);font-size:13px}
+  .normbar{height:10px;background:var(--panel2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:8px 0 4px}
+  .normbar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+  .normtext{color:var(--muted);font-size:13px}
+  .normtext b{color:var(--accent2)}
+  .actions{position:fixed;left:0;right:0;bottom:0;background:rgba(16,20,24,.96);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  .actions .inner{max-width:560px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .actions button{padding:14px 10px;font-weight:700}
+  dialog{border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:18px;padding:0;width:min(94vw,520px);max-height:92dvh}
+  dialog::backdrop{background:rgba(0,0,0,.65)}
+  .sheet{padding:18px;overflow:auto;max-height:92dvh}
+  .sheet h2{margin:0 0 4px;font-size:20px}
+  .sheet .hint{color:var(--muted);font-size:13px;line-height:1.45;margin:0 0 14px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+  input,select,textarea{width:100%;font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:11px 12px}
+  textarea{min-height:76px;resize:vertical}
+  .cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px}
+  .chips button{padding:7px 11px;border-radius:999px;font-size:13px}
+  .check{display:flex;gap:10px;align-items:flex-start;color:var(--text);font-size:14px;margin-top:14px}
+  .check input{width:auto;margin-top:2px;transform:scale(1.25)}
+  .calc{background:var(--panel2);border-radius:12px;padding:12px;margin-top:16px;line-height:1.55;font-size:14px}
+  .calc b{color:var(--green)}
+  .sheet .buttons{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .sheet .buttons .wide{grid-column:1/-1}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:10px}
+  .legend b{color:var(--amber)}
+  .srcrow{display:flex;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}
+  .srcrow .grow{flex:1;min-width:0}
+  .srcrow .grow small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .srcrow button{padding:8px 11px;font-size:13px}
+  @media (max-width:380px){.day{min-height:70px}.day .hours{font-size:19px}.day .amount{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Учёт работы<small>без рекламы · данные только на телефоне</small></h1>
+    <button id="todayBtn" type="button">Сегодня</button>
+    <button id="settingsBtn" type="button" aria-label="Настройки и резервная копия">⚙</button>
+  </header>
+
+  <div class="tabs" id="tabs" role="tablist"></div>
+
+  <div class="banner" id="demoBanner" hidden>
+    Это демо: твой декабрь со скриншота на вкладке «Основная работа» — 7 дней по 310 zł, затем 16 дней по 360 zł, ставка сразу за день. Вкладки сверху: <b>Все</b> — общий итог, <b>Подработка</b> — вторая работа со своим учётом, <b>Доп. доход</b> — разовые суммы вроде продажи. Кнопка <b>+</b> добавляет ещё источник.
+    <div class="row">
+      <button class="primary" id="keepDemoBtn" type="button">Оставить как мои данные</button>
+      <button id="clearDemoBtn" type="button">Начать с пустого</button>
+    </div>
+  </div>
+
+  <div class="monthbar">
+    <button id="prevBtn" type="button" aria-label="Предыдущий месяц">‹</button>
+    <div class="title" id="monthTitle"></div>
+    <button id="nextBtn" type="button" aria-label="Следующий месяц">›</button>
+  </div>
+
+  <div class="week"><div>Пн</div><div>Вт</div><div>Ср</div><div>Чт</div><div>Пт</div><div>Сб</div><div>Вс</div></div>
+  <div class="grid" id="grid"></div>
+  <div class="legend"><span><b>✎</b> есть заметка</span><span><b>+</b> есть доплата</span><span><b>%</b> есть надбавка</span></div>
+
+  <section class="summary" aria-label="Итоги">
+    <h3 id="summaryTitle">Итоги</h3>
+    <div class="line"><span>Дней отработано</span><b id="sumDays">0</b></div>
+    <div class="line"><span>Часов за месяц</span><b id="sumHours">0</b></div>
+    <div id="normBlock" hidden>
+      <div class="normbar"><i id="normFill" style="width:0%"></i></div>
+      <div class="normtext" id="normText"></div>
+    </div>
+    <div class="line" id="salaryLine" hidden><span>Ожидаемая зарплата за месяц</span><b id="sumSalary">0</b></div>
+    <div class="line"><span>Доплаты за месяц <span class="sub">(разгрузка и т.п.)</span></span><b id="sumExtra">0 zł</b></div>
+    <div class="line total"><span>Доход за месяц</span><b id="sumMonth">0 zł</b></div>
+    <div class="line"><span>Доход за год</span><b id="sumYear">0 zł</b></div>
+  </section>
+</div>
+
+<div class="actions"><div class="inner">
+  <button id="periodBtn" type="button">Заполнить период</button>
+  <button class="primary" id="addTodayBtn" type="button">Заполнить сегодня</button>
+</div></div>
+
+<dialog id="overviewDialog"><div class="sheet">
+  <h2 id="overviewTitle">День</h2>
+  <p class="hint">Выбери, что записать на этот день. В один день можно вести и основную работу, и подработку, и разовый доход.</p>
+  <div id="overviewList"></div>
+  <div class="buttons"><button type="button" class="wide" id="closeOverviewBtn">Закрыть</button></div>
+</div></dialog>
+
+<dialog id="dayDialog"><form method="dialog" class="sheet" id="dayForm">
+  <h2 id="dayTitle">День</h2>
+  <p class="hint" id="dayHint"></p>
+  <div id="workFields">
+    <label for="dType">Тип дня</label>
+    <select id="dType">
+      <option value="work">Рабочий / рейс</option>
+      <option value="off">Выходной</option>
+      <option value="vacation">Отпуск</option>
+      <option value="sick">Больничный</option>
+      <option value="other">Другой</option>
+    </select>
+    <div class="cols">
+      <div><label for="dPayType">Как считается оплата</label>
+        <select id="dPayType">
+          <option value="day">Ставка за день</option>
+          <option value="hour">Почасовая ставка</option>
+          <option value="hours">Только часы, без ставки</option>
+        </select></div>
+      <div><label for="dCurrency">Валюта</label>
+        <select id="dCurrency"><option value="PLN">zł — злотые</option><option value="EUR">€ — евро</option><option value="USD">$ — доллары</option></select></div>
+    </div>
+    <div class="cols">
+      <div><label for="dHours">Часы (необязательно)</label><input id="dHours" type="number" min="0" step="0.25" inputmode="decimal"></div>
+      <div><label for="dRate" id="dRateLabel">Ставка за день</label><input id="dRate" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    </div>
+    <label for="dBonus">Надбавка, % <span>(ночная смена, выходной и т.п.)</span></label>
+    <input id="dBonus" type="number" step="0.5" inputmode="decimal">
+    <div class="chips" id="bonusChips">
+      <button type="button" data-bonus="0">0%</button><button type="button" data-bonus="10">+10%</button>
+      <button type="button" data-bonus="20">+20%</button><button type="button" data-bonus="50">+50%</button>
+      <button type="button" data-bonus="100">+100%</button>
+    </div>
+    <div class="cols">
+      <div><label for="dExtra" id="dExtraLabel2">Доплата</label><input id="dExtra" type="number" step="0.01" inputmode="decimal"></div>
+      <div><label for="dExtraLabel">За что</label><input id="dExtraLabel" type="text" placeholder="ручная разгрузка"></div>
+    </div>
+  </div>
+  <div id="incomeFields" hidden>
+    <div class="cols">
+      <div><label for="iAmount">Сумма</label><input id="iAmount" type="number" step="0.01" inputmode="decimal" placeholder="например, 250"></div>
+      <div><label for="iCurrency">Валюта</label>
+        <select id="iCurrency"><option value="PLN">zł — злотые</option><option value="EUR">€ — евро</option><option value="USD">$ — доллары</option></select></div>
+    </div>
+    <label for="iLabel">Откуда доход</label>
+    <input id="iLabel" type="text" placeholder="продажа, возврат, разовая работа…">
+    <div class="chips" id="incomeChips">
+      <button type="button" data-label="Продажа">Продажа</button>
+      <button type="button" data-label="Разовая работа">Разовая работа</button>
+      <button type="button" data-label="Возврат">Возврат</button>
+      <button type="button" data-label="Подарок">Подарок</button>
+    </div>
+    <p class="hint" style="margin-top:10px">Сумма со знаком минус тоже работает — так можно записать расход или возврат денег покупателю, итог уменьшится.</p>
+  </div>
+  <label for="dNote">Заметка</label>
+  <textarea id="dNote" placeholder="Например: ручная разгрузка, ожидание, город, номер заказа…"></textarea>
+  <div class="calc" id="dayCalc"></div>
+  <div class="buttons">
+    <button type="button" class="danger" id="deleteDayBtn">Удалить запись</button>
+    <button type="button" id="cancelDayBtn">Отмена</button>
+    <button type="submit" class="primary wide" value="save">Сохранить</button>
+  </div>
+</form></dialog>
+
+<dialog id="periodDialog"><form method="dialog" class="sheet" id="periodForm">
+  <h2>Заполнить период</h2>
+  <p class="hint">Одна ставка и часы сразу на много дней — как рейс с 14 по 29 декабря. Потом любой день можно поправить отдельно. Период заполняется для одной работы; разовый доход вносится по дням.</p>
+  <label for="pSource">Работа</label>
+  <select id="pSource"></select>
+  <div class="cols">
+    <div><label for="pFrom">С</label><input id="pFrom" type="date" required></div>
+    <div><label for="pTo">По</label><input id="pTo" type="date" required></div>
+  </div>
+  <label for="pType">Тип дней</label>
+  <select id="pType">
+    <option value="work">Рабочий / рейс</option><option value="off">Выходной</option>
+    <option value="vacation">Отпуск</option><option value="sick">Больничный</option><option value="other">Другой</option>
+  </select>
+  <div class="cols">
+    <div><label for="pPayType">Как считается оплата</label>
+      <select id="pPayType">
+        <option value="day">Ставка за день</option>
+        <option value="hour">Почасовая ставка</option>
+        <option value="hours">Только часы, без ставки</option>
+      </select></div>
+    <div><label for="pCurrency">Валюта</label>
+      <select id="pCurrency"><option value="PLN">zł — злотые</option><option value="EUR">€ — евро</option><option value="USD">$ — доллары</option></select></div>
+  </div>
+  <div class="cols">
+    <div><label for="pHours">Часы в день (необязательно)</label><input id="pHours" type="number" min="0" step="0.25" inputmode="decimal"></div>
+    <div><label for="pRate" id="pRateLabel">Ставка за день</label><input id="pRate" type="number" min="0" step="0.01" inputmode="decimal"></div>
+  </div>
+  <label for="pBonus">Надбавка, %</label>
+  <input id="pBonus" type="number" step="0.5" inputmode="decimal" value="0">
+  <label class="check"><input id="pSkipWeekends" type="checkbox"><span>Пропускать субботу и воскресенье</span></label>
+  <label class="check"><input id="pKeepExtras" type="checkbox" checked><span>Не затирать уже записанные заметки и доплаты</span></label>
+  <div class="calc" id="periodCalc"></div>
+  <div class="buttons">
+    <button type="button" class="danger" id="clearPeriodBtn">Очистить период</button>
+    <button type="button" id="cancelPeriodBtn">Отмена</button>
+    <button type="submit" class="primary wide" value="save">Применить к периоду</button>
+  </div>
+</form></dialog>
+
+<dialog id="sourceDialog"><form method="dialog" class="sheet" id="sourceForm">
+  <h2>Новый источник</h2>
+  <p class="hint">Например: «Вторая работа», «Подработка в выходные», «Продажи на Allegro», «Аренда». У каждого источника своя вкладка и свои итоги.</p>
+  <label for="srcName">Название</label>
+  <input id="srcName" type="text" placeholder="Название источника" required>
+  <label for="srcKind">Что это</label>
+  <select id="srcKind">
+    <option value="work">Работа — дни, часы, ставки как на основной</option>
+    <option value="income">Разовый доход — просто сумма и откуда</option>
+  </select>
+  <div class="buttons">
+    <button type="button" id="cancelSourceBtn">Отмена</button>
+    <button type="submit" class="primary" value="save">Добавить</button>
+  </div>
+</form></dialog>
+
+<dialog id="settingsDialog"><form method="dialog" class="sheet" id="settingsForm">
+  <h2>Настройки и копия данных</h2>
+  <p class="hint">Данные хранятся только в браузере этого телефона, аккаунт не нужен. Раз в месяц сохраняй резервную копию — она спасёт всё при смене телефона.</p>
+
+  <label>Источники дохода</label>
+  <div id="settingsSources"></div>
+  <div class="buttons" style="margin-top:10px">
+    <button type="button" class="wide" id="addSourceBtn">+ Добавить источник</button>
+  </div>
+
+  <label for="sSource">Настройки по умолчанию для</label>
+  <select id="sSource"></select>
+  <div class="cols">
+    <div><label for="sPayType">Оплата по умолчанию</label>
+      <select id="sPayType">
+        <option value="day">Ставка за день</option>
+        <option value="hour">Почасовая ставка</option>
+        <option value="hours">Только часы, без ставки</option>
+      </select></div>
+    <div><label for="sCurrency">Валюта по умолчанию</label>
+      <select id="sCurrency"><option value="PLN">zł — злотые</option><option value="EUR">€ — евро</option><option value="USD">$ — доллары</option></select></div>
+  </div>
+  <div class="cols">
+    <div><label for="sRate">Ставка по умолчанию</label><input id="sRate" type="number" min="0" step="0.01" inputmode="decimal"></div>
+    <div><label for="sHours">Часы по умолчанию</label><input id="sHours" type="number" min="0" step="0.25" inputmode="decimal"></div>
+  </div>
+
+  <label id="sMonthLabel">Норма часов и зарплата за этот месяц</label>
+  <div class="cols">
+    <div><label for="sNormHours">Норма часов в месяц</label><input id="sNormHours" type="number" min="0" step="0.25" inputmode="decimal" placeholder="например, 160"></div>
+    <div><label for="sSalary">Ожидаемая зарплата</label><input id="sSalary" type="number" min="0" step="0.01" inputmode="decimal" placeholder="если известна"></div>
+  </div>
+  <label for="sSalaryCurrency">Валюта зарплаты</label>
+  <select id="sSalaryCurrency"><option value="PLN">zł — злотые</option><option value="EUR">€ — евро</option><option value="USD">$ — доллары</option></select>
+  <p class="hint">Норма задаётся отдельно на каждый месяц и каждую работу: открой нужный месяц и вкладку, затем зайди в настройки.</p>
+
+  <label id="sYearOpeningLabel">Уже заработано в этом году до учёта в приложении</label>
+  <div class="cols">
+    <div><label for="sYearPLN">zł</label><input id="sYearPLN" type="number" step="0.01" inputmode="decimal"></div>
+    <div><label for="sYearEUR">€</label><input id="sYearEUR" type="number" step="0.01" inputmode="decimal"></div>
+  </div>
+  <label for="sYearUSD">$</label><input id="sYearUSD" type="number" step="0.01" inputmode="decimal">
+  <p class="hint">Нужно, если год начался раньше, чем ты начал вести учёт здесь. Прибавляется к годовому итогу на вкладке «Все».</p>
+
+  <div class="buttons">
+    <button type="button" id="exportJsonBtn">Скачать резервную копию</button>
+    <button type="button" id="importJsonBtn">Восстановить из копии</button>
+    <button type="button" id="exportCsvBtn">Скачать месяц таблицей CSV</button>
+    <button type="button" class="danger" id="wipeBtn">Удалить все данные</button>
+    <button type="button" id="cancelSettingsBtn">Закрыть</button>
+    <button type="submit" class="primary" value="save">Сохранить настройки</button>
+  </div>
+  <input id="importFile" type="file" accept="application/json,.json" hidden>
+</form></dialog>
+
+<script>
+"use strict";
+const KEY = "workCalendar.v1";
+const TYPE_LABELS = {work:"", off:"выходной", vacation:"отпуск", sick:"больничный", other:"другой"};
+const MONTHS = ["январь","февраль","март","апрель","май","июнь","июль","август","сентябрь","октябрь","ноябрь","декабрь"];
+const CUR_SYMBOL = {PLN:"zł",EUR:"€",USD:"$"};
+const PAY_LABELS = {day:"за день",hour:"почасовая",hours:"только часы",income:"разовый доход"};
+
+function pad(n){ return String(n).padStart(2,"0"); }
+function keyOf(y,m,d){ return y+"-"+pad(m+1)+"-"+pad(d); }
+function parseKey(k){ const p=k.split("-").map(Number); return new Date(p[0],p[1]-1,p[2]); }
+function todayKey(){ const t=new Date(); return keyOf(t.getFullYear(),t.getMonth(),t.getDate()); }
+function num(v){ const n=parseFloat(String(v).replace(",",".")); return Number.isFinite(n)?n:0; }
+function fmtNum(v){ return v.toLocaleString("ru-RU",{maximumFractionDigits:2}); }
+function money(v,cur){ return v.toLocaleString("ru-RU",{minimumFractionDigits:(Math.round(v*100)%100===0?0:2),maximumFractionDigits:2})+" "+(CUR_SYMBOL[cur]||"zł"); }
+function moneyLines(byCur){
+  const parts=Object.keys(CUR_SYMBOL).filter(c=>Math.abs(byCur[c]||0)>0.004).map(c=>money(byCur[c],c));
+  return parts.length?parts.join("<br>"):money(0,"PLN");
+}
+function esc(s){ return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function baseOf(e){
+  if(!e) return 0;
+  if(e.payType==="hours") return 0;
+  if(e.payType==="income") return num(e.rate);
+  return e.payType==="hour" ? num(e.hours)*num(e.rate) : num(e.rate);
+}
+function amountOf(e){
+  if(!e) return 0;
+  if(e.payType==="income") return num(e.rate);
+  return baseOf(e)*(1+num(e.bonusPct)/100)+num(e.extra);
+}
+function defaultSources(){
+  return [
+    {id:"main",name:"Основная работа",kind:"work",defaultPayType:"day",defaultCurrency:"PLN",defaultRate:360,defaultHours:0},
+    {id:"side",name:"Подработка",kind:"work",defaultPayType:"hour",defaultCurrency:"PLN",defaultRate:0,defaultHours:0},
+    {id:"extra",name:"Доп. доход",kind:"income",defaultPayType:"income",defaultCurrency:"PLN",defaultRate:0,defaultHours:0}
+  ];
+}
+function seed(){
+  const entries={};
+  const put=(d,rate)=>{ entries[keyOf(2026,11,d)]={main:{type:"work",payType:"day",currency:"PLN",hours:0,rate:rate,bonusPct:0,extra:0,extraLabel:"",note:""}}; };
+  for(let d=7;d<=13;d++) put(d,310);
+  for(let d=14;d<=29;d++) put(d,360);
+  entries["2026-12-18"].main.note="Пример заметки: ручная разгрузка. Удали этот текст или замени своим.";
+  return {version:4,demo:true,activeSource:"all",sources:defaultSources(),entries:entries,months:{},
+    settings:{yearOpening:{"2026":{PLN:56007.44}}}};
+}
+function normalize(s){
+  if(!s.sources){ // migrate v1-v3: single calendar -> main source
+    const oldSettings=s.settings||{};
+    const sources=defaultSources();
+    sources[0].defaultPayType=oldSettings.defaultPayType||"day";
+    sources[0].defaultCurrency=oldSettings.defaultCurrency||"PLN";
+    sources[0].defaultRate=num(oldSettings.defaultRate)||360;
+    sources[0].defaultHours=num(oldSettings.defaultHours);
+    const entries={};
+    for(const k of Object.keys(s.days||{})){
+      const d=s.days[k];
+      if(!d.payType) d.payType="day";
+      if(!d.currency) d.currency="PLN";
+      entries[k]={main:d};
+    }
+    const months={};
+    for(const mk of Object.keys(s.months||{})) months["main|"+mk]=s.months[mk];
+    const yearOpening=oldSettings.yearOpening||{};
+    for(const y of Object.keys(yearOpening)){
+      if(typeof yearOpening[y]==="number") yearOpening[y]={PLN:yearOpening[y]};
+    }
+    s={version:4,demo:!!s.demo,activeSource:"all",sources:sources,entries:entries,months:months,
+       settings:{yearOpening:yearOpening}};
+  }
+  s.entries=s.entries||{}; s.months=s.months||{};
+  s.settings=s.settings||{}; s.settings.yearOpening=s.settings.yearOpening||{};
+  if(!s.activeSource) s.activeSource="all";
+  s.version=4;
+  return s;
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(KEY);
+    if(raw){
+      const s=JSON.parse(raw);
+      if(s&&(s.days||s.entries)){
+        if(s.demo&&s.version<2){ const fresh=seed(); localStorage.setItem(KEY,JSON.stringify(fresh)); return fresh; }
+        return normalize(s);
+      }
+    }
+  }catch(e){}
+  const s=seed(); localStorage.setItem(KEY,JSON.stringify(s)); return s;
+}
+let state=load();
+function save(){ localStorage.setItem(KEY,JSON.stringify(state)); }
+function sourceById(id){ return state.sources.find(x=>x.id===id); }
+function entriesOn(dateKey){
+  const all=state.entries[dateKey]||{};
+  if(state.activeSource==="all") return all;
+  const out={}; if(all[state.activeSource]) out[state.activeSource]=all[state.activeSource];
+  return out;
+}
+
+const now=new Date();
+let viewY=now.getFullYear(), viewM=now.getMonth();
+let selectedKey=todayKey(), selectedSource="main";
+const $=id=>document.getElementById(id);
+
+function renderTabs(){
+  const tabs=$("tabs"); tabs.innerHTML="";
+  const mk=(id,label)=>{
+    const b=document.createElement("button");
+    b.type="button"; b.textContent=label;
+    b.className=state.activeSource===id?"active":"";
+    b.addEventListener("click",()=>{ state.activeSource=id; save(); render(); });
+    tabs.appendChild(b);
+  };
+  mk("all","Все");
+  state.sources.forEach(src=>mk(src.id,src.name));
+  const add=document.createElement("button");
+  add.type="button"; add.textContent="+"; add.title="Добавить источник";
+  add.addEventListener("click",openSourceDialog);
+  tabs.appendChild(add);
+}
+
+function render(){
+  renderTabs();
+  $("monthTitle").textContent=MONTHS[viewM]+" "+viewY;
+  $("demoBanner").hidden=!state.demo;
+  const active=state.activeSource==="all"?null:sourceById(state.activeSource);
+  $("summaryTitle").textContent=active?("Итоги: "+active.name):"Итоги: всё вместе";
+  const first=new Date(viewY,viewM,1);
+  const offset=(first.getDay()+6)%7;
+  const start=new Date(viewY,viewM,1-offset);
+  const grid=$("grid"); grid.innerHTML="";
+  for(let i=0;i<42;i++){
+    const dt=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
+    const k=keyOf(dt.getFullYear(),dt.getMonth(),dt.getDate());
+    const dayEntries=entriesOn(k);
+    const list=Object.values(dayEntries);
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.className="day"+(dt.getMonth()!==viewM?" other":"")+((dt.getDay()===0||dt.getDay()===6)?" weekend":"")+(k===todayKey()?" today":"");
+    let inner='<span class="num">'+dt.getDate()+"</span>";
+    if(list.length){
+      const hours=list.reduce((a,e)=>a+num(e.hours),0);
+      const byCur={};
+      list.forEach(e=>{ const c=e.currency||"PLN"; byCur[c]=(byCur[c]||0)+amountOf(e); });
+      const amounts=Object.keys(CUR_SYMBOL).filter(c=>Math.abs(byCur[c]||0)>0.004).map(c=>money(byCur[c],c));
+      if(hours>0) inner+='<div class="hours">'+fmtNum(hours)+'<small> ч</small></div>';
+      else if(list.length===1&&list[0].type&&list[0].type!=="work"&&list[0].type!=="income")
+        inner+='<div class="type">'+esc(TYPE_LABELS[list[0].type]||"")+"</div>";
+      if(amounts.length) inner+='<span class="amount">'+amounts.map(esc).join("<br>")+"</span>";
+      let marks="";
+      if(list.some(e=>e.note)) marks+="✎";
+      if(list.some(e=>num(e.extra))) marks+="+";
+      if(list.some(e=>num(e.bonusPct))) marks+="%";
+      if(marks) inner+='<span class="marks">'+marks+"</span>";
+      const notes=list.map(e=>e.note).filter(Boolean);
+      if(notes.length) btn.title=notes.join("\n");
+    }
+    btn.innerHTML=inner;
+    btn.addEventListener("click",()=>onDayClick(k));
+    grid.appendChild(btn);
+  }
+  // Totals for active tab
+  let days=0,hours=0;
+  const extraBy={},monthBy={},yearBy={};
+  for(const k of Object.keys(state.entries)){
+    const dt=parseKey(k);
+    const dayEntries=entriesOn(k);
+    for(const sid of Object.keys(dayEntries)){
+      const e=dayEntries[sid], amt=amountOf(e), cur=e.currency||"PLN";
+      if(dt.getFullYear()===viewY) yearBy[cur]=(yearBy[cur]||0)+amt;
+      if(dt.getFullYear()===viewY&&dt.getMonth()===viewM){
+        monthBy[cur]=(monthBy[cur]||0)+amt;
+        extraBy[cur]=(extraBy[cur]||0)+num(e.extra);
+        hours+=num(e.hours);
+      }
+    }
+    if(dt.getFullYear()===viewY&&dt.getMonth()===viewM){
+      const worked=Object.values(dayEntries).some(e=>e.type==="work"&&(num(e.hours)>0||num(e.rate)>0));
+      if(worked) days++;
+    }
+  }
+  if(state.activeSource==="all"){
+    const opening=(state.settings.yearOpening||{})[String(viewY)]||{};
+    for(const c of Object.keys(opening)) yearBy[c]=(yearBy[c]||0)+num(opening[c]);
+  }
+  const cfg=active?((state.months||{})[active.id+"|"+viewY+"-"+pad(viewM+1)]||{}):{};
+  const norm=num(cfg.normHours);
+  $("normBlock").hidden=!(active&&norm>0);
+  if(active&&norm>0){
+    const left=norm-hours;
+    $("normFill").style.width=Math.min(100,hours/norm*100)+"%";
+    $("normText").innerHTML=left>0
+      ? "Норма <b>"+fmtNum(norm)+" ч</b> · отработано <b>"+fmtNum(hours)+" ч</b> · осталось <b>"+fmtNum(left)+" ч</b>"
+      : "Норма <b>"+fmtNum(norm)+" ч</b> выполнена"+(left<0?" · сверх нормы <b>"+fmtNum(Math.abs(left))+" ч</b>":"");
+  }
+  $("salaryLine").hidden=!(active&&num(cfg.salary)>0);
+  if(active&&num(cfg.salary)>0) $("sumSalary").textContent=money(num(cfg.salary),cfg.salaryCurrency||"PLN");
+  $("sumDays").textContent=days;
+  $("sumHours").textContent=fmtNum(hours);
+  $("sumExtra").innerHTML=moneyLines(extraBy);
+  $("sumMonth").innerHTML=moneyLines(monthBy);
+  $("sumYear").innerHTML=moneyLines(yearBy);
+}
+
+function entrySummary(e,src){
+  if(!e) return "ничего не записано";
+  if(src.kind==="income") return money(amountOf(e),e.currency)+(e.extraLabel?" · "+e.extraLabel:"");
+  const parts=[];
+  if(num(e.hours)) parts.push(fmtNum(num(e.hours))+" ч");
+  if(Math.abs(amountOf(e))>0.004) parts.push(money(amountOf(e),e.currency));
+  if(e.type&&e.type!=="work") parts.push(TYPE_LABELS[e.type]||e.type);
+  if(e.note) parts.push("✎");
+  return parts.length?parts.join(" · "):"записано";
+}
+function onDayClick(k){
+  if(state.activeSource!=="all"){ openDay(k,state.activeSource); return; }
+  selectedKey=k;
+  const dt=parseKey(k);
+  $("overviewTitle").textContent=dt.getDate()+" "+MONTHS[dt.getMonth()]+" "+dt.getFullYear();
+  const list=$("overviewList"); list.innerHTML="";
+  state.sources.forEach(src=>{
+    const e=(state.entries[k]||{})[src.id];
+    const row=document.createElement("div"); row.className="srcrow";
+    const grow=document.createElement("div"); grow.className="grow";
+    grow.innerHTML="<b>"+esc(src.name)+"</b><small>"+esc(entrySummary(e,src))+"</small>";
+    const btn=document.createElement("button");
+    btn.type="button"; btn.textContent=e?"Изменить":"Добавить";
+    btn.addEventListener("click",()=>{ $("overviewDialog").close(); openDay(k,src.id); });
+    row.appendChild(grow); row.appendChild(btn);
+    list.appendChild(row);
+  });
+  $("overviewDialog").showModal();
+}
+$("closeOverviewBtn").addEventListener("click",()=>$("overviewDialog").close());
+
+function updateDayCalc(){
+  const src=sourceById(selectedSource);
+  if(src&&src.kind==="income"){
+    $("dayCalc").innerHTML="В итог месяца добавится: <b>"+esc(money(num($("iAmount").value),$("iCurrency").value))+"</b>";
+    return;
+  }
+  const cur=$("dCurrency").value, hourly=$("dPayType").value==="hour", hoursOnly=$("dPayType").value==="hours";
+  $("dRate").disabled=hoursOnly;
+  $("dRateLabel").textContent=hoursOnly?"Ставка не нужна":(hourly?"Ставка за час, "+CUR_SYMBOL[cur]:"Ставка за день, "+CUR_SYMBOL[cur]);
+  $("dExtraLabel2").textContent="Доплата, "+CUR_SYMBOL[cur];
+  if(hoursOnly){
+    const extra=num($("dExtra").value);
+    $("dayCalc").innerHTML="Учитываются только часы: <b>"+fmtNum(num($("dHours").value))+" ч</b>"+
+      (extra?"<br>Доплата за день: <b>"+esc(money(extra,cur))+"</b>":"<br>Сумма за день не считается.");
+    return;
+  }
+  const raw=hourly?num($("dHours").value)*num($("dRate").value):num($("dRate").value);
+  const base=raw*(1+num($("dBonus").value)/100), extra=num($("dExtra").value);
+  $("dayCalc").innerHTML=(hourly?"Часы × ставка, с надбавкой: ":"Ставка за день, с надбавкой: ")+"<b>"+esc(money(base,cur))+"</b>"+
+    (extra?" + доплата <b>"+esc(money(extra,cur))+"</b>":"")+
+    "<br>Итого за день: <b>"+esc(money(base+extra,cur))+"</b>";
+}
+function openDay(k,sourceId){
+  selectedKey=k; selectedSource=sourceId;
+  const src=sourceById(sourceId);
+  const dt=parseKey(k);
+  const e=(state.entries[k]||{})[sourceId];
+  $("dayTitle").textContent=src.name+" · "+dt.getDate()+" "+MONTHS[dt.getMonth()]+" "+dt.getFullYear();
+  const isIncome=src.kind==="income";
+  $("workFields").hidden=isIncome;
+  $("incomeFields").hidden=!isIncome;
+  $("dayHint").textContent=isIncome
+    ? "Разовая сумма: продажа, возврат, случайная подработка. Просто сумма и откуда она взялась."
+    : "Ставка за день, почасовая или только часы под норму — как удобнее для этой работы.";
+  if(isIncome){
+    $("iAmount").value=e?num(e.rate):"";
+    $("iCurrency").value=e?(e.currency||"PLN"):(src.defaultCurrency||"PLN");
+    $("iLabel").value=e?(e.extraLabel||""):"";
+  }else{
+    const d=e||{type:"work",payType:src.defaultPayType,currency:src.defaultCurrency,hours:src.defaultHours,rate:src.defaultRate,bonusPct:0,extra:0,extraLabel:"",note:""};
+    $("dType").value=d.type||"work";
+    $("dPayType").value=d.payType||"day";
+    $("dCurrency").value=d.currency||"PLN";
+    $("dHours").value=num(d.hours)||"";
+    $("dRate").value=num(d.rate)||"";
+    $("dBonus").value=num(d.bonusPct)||0;
+    $("dExtra").value=num(d.extra)||"";
+    $("dExtraLabel").value=d.extraLabel||"";
+  }
+  $("dNote").value=e?(e.note||""):"";
+  updateDayCalc();
+  $("dayDialog").showModal();
+}
+["dRate","dBonus","dExtra","dHours","iAmount"].forEach(id=>$(id).addEventListener("input",updateDayCalc));
+["dPayType","dCurrency","iCurrency"].forEach(id=>$(id).addEventListener("change",updateDayCalc));
+$("bonusChips").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-bonus]"); if(!b) return;
+  $("dBonus").value=b.dataset.bonus; updateDayCalc();
+});
+$("incomeChips").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-label]"); if(!b) return;
+  $("iLabel").value=b.dataset.label;
+});
+$("dayForm").addEventListener("submit",()=>{
+  const src=sourceById(selectedSource);
+  state.entries[selectedKey]=state.entries[selectedKey]||{};
+  if(src.kind==="income"){
+    state.entries[selectedKey][selectedSource]={
+      type:"income",payType:"income",currency:$("iCurrency").value,hours:0,
+      rate:num($("iAmount").value),bonusPct:0,extra:0,
+      extraLabel:$("iLabel").value.trim(),note:$("dNote").value.trim()
+    };
+  }else{
+    state.entries[selectedKey][selectedSource]={
+      type:$("dType").value,payType:$("dPayType").value,currency:$("dCurrency").value,
+      hours:num($("dHours").value),rate:num($("dRate").value),
+      bonusPct:num($("dBonus").value),extra:num($("dExtra").value),
+      extraLabel:$("dExtraLabel").value.trim(),note:$("dNote").value.trim()
+    };
+  }
+  save(); render();
+});
+$("deleteDayBtn").addEventListener("click",()=>{
+  if(state.entries[selectedKey]){
+    delete state.entries[selectedKey][selectedSource];
+    if(!Object.keys(state.entries[selectedKey]).length) delete state.entries[selectedKey];
+  }
+  save(); render(); $("dayDialog").close();
+});
+$("cancelDayBtn").addEventListener("click",()=>$("dayDialog").close());
+
+function periodDates(){
+  const from=$("pFrom").value,to=$("pTo").value;
+  if(!from||!to) return [];
+  let a=parseKey(from),b=parseKey(to);
+  if(a>b){ const t=a;a=b;b=t; }
+  const out=[];
+  for(let dt=new Date(a);dt<=b;dt.setDate(dt.getDate()+1)){
+    if($("pSkipWeekends").checked&&(dt.getDay()===0||dt.getDay()===6)) continue;
+    out.push(keyOf(dt.getFullYear(),dt.getMonth(),dt.getDate()));
+  }
+  return out;
+}
+function fillPeriodFromSource(){
+  const src=sourceById($("pSource").value);
+  if(!src) return;
+  $("pPayType").value=src.defaultPayType||"day";
+  $("pCurrency").value=src.defaultCurrency||"PLN";
+  $("pHours").value=src.defaultHours||"";
+  $("pRate").value=src.defaultRate||"";
+}
+function updatePeriodCalc(){
+  const dates=periodDates();
+  const cur=$("pCurrency").value, hourly=$("pPayType").value==="hour", hoursOnly=$("pPayType").value==="hours";
+  $("pRate").disabled=hoursOnly;
+  $("pRateLabel").textContent=hoursOnly?"Ставка не нужна":(hourly?"Ставка за час, "+CUR_SYMBOL[cur]:"Ставка за день, "+CUR_SYMBOL[cur]);
+  if(hoursOnly){
+    $("periodCalc").innerHTML="Дней в периоде: <b>"+dates.length+"</b> · часов в день: <b>"+
+      fmtNum(num($("pHours").value))+"</b> · всего часов: <b>"+fmtNum(dates.length*num($("pHours").value))+"</b>";
+    return;
+  }
+  const raw=hourly?num($("pHours").value)*num($("pRate").value):num($("pRate").value);
+  const perDay=raw*(1+num($("pBonus").value)/100);
+  $("periodCalc").innerHTML="Дней в периоде: <b>"+dates.length+"</b><br>За день: <b>"+esc(money(perDay,cur))+
+    "</b> · всего без доплат: <b>"+esc(money(perDay*dates.length,cur))+"</b>";
+}
+function openPeriod(){
+  const sel=$("pSource"); sel.innerHTML="";
+  state.sources.filter(x=>x.kind==="work").forEach(src=>{
+    const o=document.createElement("option"); o.value=src.id; o.textContent=src.name; sel.appendChild(o);
+  });
+  if(state.activeSource!=="all"&&sourceById(state.activeSource)&&sourceById(state.activeSource).kind==="work")
+    sel.value=state.activeSource;
+  const lastDt=new Date(viewY,viewM+1,0);
+  $("pFrom").value=todayKey().startsWith(viewY+"-"+pad(viewM+1))?todayKey():keyOf(viewY,viewM,1);
+  $("pTo").value=keyOf(lastDt.getFullYear(),lastDt.getMonth(),lastDt.getDate());
+  $("pType").value="work"; $("pBonus").value=0;
+  $("pSkipWeekends").checked=false; $("pKeepExtras").checked=true;
+  fillPeriodFromSource(); updatePeriodCalc();
+  $("periodDialog").showModal();
+}
+$("pSource").addEventListener("change",()=>{ fillPeriodFromSource(); updatePeriodCalc(); });
+["pFrom","pTo","pRate","pBonus","pHours","pSkipWeekends","pPayType","pCurrency"].forEach(id=>{
+  $(id).addEventListener("input",updatePeriodCalc);
+  $(id).addEventListener("change",updatePeriodCalc);
+});
+$("periodForm").addEventListener("submit",()=>{
+  const sid=$("pSource").value;
+  for(const k of periodDates()){
+    const old=(state.entries[k]||{})[sid]||{};
+    const keep=$("pKeepExtras").checked;
+    state.entries[k]=state.entries[k]||{};
+    state.entries[k][sid]={
+      type:$("pType").value,payType:$("pPayType").value,currency:$("pCurrency").value,
+      hours:num($("pHours").value),rate:num($("pRate").value),bonusPct:num($("pBonus").value),
+      extra:keep?num(old.extra):0,extraLabel:keep?(old.extraLabel||""):"",note:keep?(old.note||""):""
+    };
+  }
+  save(); render();
+});
+$("clearPeriodBtn").addEventListener("click",()=>{
+  const dates=periodDates(), sid=$("pSource").value;
+  if(!dates.length) return;
+  if(!confirm("Удалить записи этой работы за "+dates.length+" дн. в выбранном периоде?")) return;
+  dates.forEach(k=>{
+    if(state.entries[k]){ delete state.entries[k][sid];
+      if(!Object.keys(state.entries[k]).length) delete state.entries[k]; }
+  });
+  save(); render(); $("periodDialog").close();
+});
+$("cancelPeriodBtn").addEventListener("click",()=>$("periodDialog").close());
+
+function openSourceDialog(){
+  $("srcName").value=""; $("srcKind").value="work";
+  $("sourceDialog").showModal();
+}
+$("sourceForm").addEventListener("submit",()=>{
+  const name=$("srcName").value.trim(); if(!name) return;
+  const kind=$("srcKind").value;
+  const id="src"+Date.now().toString(36);
+  state.sources.push({id:id,name:name,kind:kind,
+    defaultPayType:kind==="income"?"income":"day",defaultCurrency:"PLN",defaultRate:0,defaultHours:0});
+  state.activeSource=id;
+  save(); render();
+});
+$("cancelSourceBtn").addEventListener("click",()=>$("sourceDialog").close());
+
+function fillSettingsFromSource(){
+  const src=sourceById($("sSource").value);
+  if(!src) return;
+  $("sPayType").value=src.defaultPayType||"day";
+  $("sCurrency").value=src.defaultCurrency||"PLN";
+  $("sRate").value=src.defaultRate||"";
+  $("sHours").value=src.defaultHours||"";
+  $("sMonthLabel").textContent="Норма часов и зарплата: "+src.name+", "+MONTHS[viewM]+" "+viewY;
+  const cfg=(state.months||{})[src.id+"|"+viewY+"-"+pad(viewM+1)]||{};
+  $("sNormHours").value=num(cfg.normHours)||"";
+  $("sSalary").value=num(cfg.salary)||"";
+  $("sSalaryCurrency").value=cfg.salaryCurrency||src.defaultCurrency||"PLN";
+}
+function renderSettingsSources(){
+  const box=$("settingsSources"); box.innerHTML="";
+  state.sources.forEach(src=>{
+    const row=document.createElement("div"); row.className="srcrow";
+    const grow=document.createElement("div"); grow.className="grow";
+    grow.innerHTML="<b>"+esc(src.name)+"</b><small>"+(src.kind==="income"?"разовый доход":"работа: дни, часы, ставки")+"</small>";
+    const ren=document.createElement("button"); ren.type="button"; ren.textContent="Переименовать";
+    ren.addEventListener("click",()=>{
+      const name=prompt("Новое название",src.name);
+      if(name&&name.trim()){ src.name=name.trim(); save(); render(); renderSettingsSources(); fillSettingsSourceOptions(); }
+    });
+    const del=document.createElement("button"); del.type="button"; del.textContent="Удалить"; del.className="danger";
+    del.addEventListener("click",()=>{
+      if(state.sources.length<=1){ alert("Нельзя удалить последний источник."); return; }
+      if(!confirm("Удалить источник «"+src.name+"» вместе со всеми его записями?")) return;
+      state.sources=state.sources.filter(x=>x.id!==src.id);
+      for(const k of Object.keys(state.entries)){
+        delete state.entries[k][src.id];
+        if(!Object.keys(state.entries[k]).length) delete state.entries[k];
+      }
+      if(state.activeSource===src.id) state.activeSource="all";
+      save(); render(); renderSettingsSources(); fillSettingsSourceOptions();
+    });
+    row.appendChild(grow); row.appendChild(ren); row.appendChild(del);
+    box.appendChild(row);
+  });
+}
+function fillSettingsSourceOptions(){
+  const sel=$("sSource"); const prev=sel.value; sel.innerHTML="";
+  state.sources.forEach(src=>{
+    const o=document.createElement("option"); o.value=src.id; o.textContent=src.name; sel.appendChild(o);
+  });
+  if(sourceById(prev)) sel.value=prev;
+  else if(state.activeSource!=="all"&&sourceById(state.activeSource)) sel.value=state.activeSource;
+  fillSettingsFromSource();
+}
+function openSettings(){
+  renderSettingsSources();
+  fillSettingsSourceOptions();
+  $("sYearOpeningLabel").textContent="Уже заработано в "+viewY+" году до учёта в приложении";
+  const opening=(state.settings.yearOpening||{})[String(viewY)]||{};
+  $("sYearPLN").value=num(opening.PLN)||"";
+  $("sYearEUR").value=num(opening.EUR)||"";
+  $("sYearUSD").value=num(opening.USD)||"";
+  $("settingsDialog").showModal();
+}
+$("sSource").addEventListener("change",fillSettingsFromSource);
+$("addSourceBtn").addEventListener("click",()=>{ $("settingsDialog").close(); openSourceDialog(); });
+$("settingsForm").addEventListener("submit",()=>{
+  const src=sourceById($("sSource").value);
+  if(src){
+    src.defaultPayType=$("sPayType").value;
+    src.defaultCurrency=$("sCurrency").value;
+    src.defaultRate=num($("sRate").value);
+    src.defaultHours=num($("sHours").value);
+    state.months[src.id+"|"+viewY+"-"+pad(viewM+1)]={
+      normHours:num($("sNormHours").value),salary:num($("sSalary").value),salaryCurrency:$("sSalaryCurrency").value};
+  }
+  state.settings.yearOpening[String(viewY)]={PLN:num($("sYearPLN").value),EUR:num($("sYearEUR").value),USD:num($("sYearUSD").value)};
+  save(); render();
+});
+$("cancelSettingsBtn").addEventListener("click",()=>$("settingsDialog").close());
+
+function download(name,text,type){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:type}));
+  a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
+}
+$("exportJsonBtn").addEventListener("click",()=>{
+  download("uchet-raboty-kopiya-"+todayKey()+".json",JSON.stringify(state,null,2),"application/json");
+});
+$("importJsonBtn").addEventListener("click",()=>$("importFile").click());
+$("importFile").addEventListener("change",e=>{
+  const file=e.target.files[0]; if(!file) return;
+  file.text().then(text=>{
+    const s=JSON.parse(text);
+    if(!s||!(s.days||s.entries)) throw new Error("bad file");
+    if(!confirm("Заменить текущие данные данными из копии?")) return;
+    state=normalize(s); save(); render(); $("settingsDialog").close();
+    alert("Копия восстановлена.");
+  }).catch(()=>alert("Не получилось прочитать файл копии."));
+  e.target.value="";
+});
+$("exportCsvBtn").addEventListener("click",()=>{
+  const rows=[["Дата","Источник","Тип","Оплата","Валюта","Часы","Ставка/сумма","Надбавка %","Доплата","За что","Итого","Заметка"]];
+  Object.keys(state.entries).sort().forEach(k=>{
+    const dt=parseKey(k); if(dt.getFullYear()!==viewY||dt.getMonth()!==viewM) return;
+    for(const sid of Object.keys(state.entries[k])){
+      const src=sourceById(sid), e=state.entries[k][sid];
+      rows.push([k,src?src.name:sid,e.type,PAY_LABELS[e.payType]||e.payType,e.currency||"PLN",
+        num(e.hours),num(e.rate),num(e.bonusPct),num(e.extra),e.extraLabel||"",amountOf(e).toFixed(2),e.note||""]);
+    }
+  });
+  const csv="\ufeff"+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\r\n");
+  download("uchet-raboty-"+viewY+"-"+pad(viewM+1)+".csv",csv,"text/csv;charset=utf-8");
+});
+function emptyState(){
+  return {version:4,demo:false,activeSource:"all",sources:defaultSources(),entries:{},months:{},settings:{yearOpening:{}}};
+}
+$("wipeBtn").addEventListener("click",()=>{
+  if(!confirm("Удалить ВСЕ записи? Сначала лучше скачать резервную копию.")) return;
+  state=emptyState(); save(); render(); $("settingsDialog").close();
+});
+
+$("prevBtn").addEventListener("click",()=>{ viewM--; if(viewM<0){viewM=11;viewY--;} render(); });
+$("nextBtn").addEventListener("click",()=>{ viewM++; if(viewM>11){viewM=0;viewY++;} render(); });
+$("todayBtn").addEventListener("click",()=>{ const t=new Date(); viewY=t.getFullYear(); viewM=t.getMonth(); render(); });
+$("addTodayBtn").addEventListener("click",()=>onDayClick(todayKey()));
+$("periodBtn").addEventListener("click",openPeriod);
+$("settingsBtn").addEventListener("click",openSettings);
+$("keepDemoBtn").addEventListener("click",()=>{ state.demo=false; save(); render(); });
+$("clearDemoBtn").addEventListener("click",()=>{
+  if(!confirm("Убрать демо-декабрь и начать с пустого календаря?")) return;
+  state=emptyState(); save(); render();
+});
+
+render();
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
